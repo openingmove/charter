@@ -1,0 +1,74 @@
+name: Bug report
+description: charter does something wrong, crashes, or gives wrong output.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report a security problem here. See [SECURITY.md](https://github.com/openingmove/charter/blob/main/SECURITY.md).
+
+        Invent the notes and the contract for this report. Do not paste private content.
+  - type: input
+    id: version
+    attributes:
+      label: charter version
+      description: The output of `charter --version`.
+      placeholder: charter 0.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      description: The output of `python --version`, or the Python that `uv` uses for charter.
+      placeholder: Python 3.13.1
+    validations:
+      required: true
+  - type: textarea
+    id: contract
+    attributes:
+      label: charter.yaml
+      description: The smallest contract that shows the problem.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: The smallest notes that show the problem. Give each note's path and contents.
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The command you ran and the output you got. `--format json` output helps.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected output
+      description: What you expected charter to do, and why.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I reproduced this problem myself on the charter version above.
+          required: true
+        - label: I searched the open issues for this problem.
+          required: true

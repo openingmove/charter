@@ -1,0 +1,36 @@
+name: Feature request
+description: Ask for a new command, contract rule, diagnostic or other change.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A rule that only your knowledge base needs belongs in a plugin, not in charter. See [Plugins](https://github.com/openingmove/charter/blob/main/docs/guide/Plugins.md).
+
+        A request for a new contract key, a new diagnostic code or a change to an existing rule gets a design discussion in this issue before anyone writes code.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What does your knowledge base need that charter cannot do or the contract cannot say today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: The change you want. A sample of `charter.yaml` or of the command you would run helps.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds and alternatives
+      description: What you do today instead, and other changes you considered. Say why a plugin is not enough.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the open issues for this request.
+          required: true

@@ -4,6 +4,10 @@ Each release of charter has a section here, newest first. The section for a vers
 
 ## Unreleased
 
+### Documentation
+
+- [Contributing](CONTRIBUTING.md) describes how to report a bug, ask for a feature and send a pull request, with rules for contributions made with AI agents. [Security](SECURITY.md) describes how to report a vulnerability privately. New issues use a bug report form or a feature request form.
+
 ## 0.3.0 - 2026-11-24
 
 ### Upgrade notes
