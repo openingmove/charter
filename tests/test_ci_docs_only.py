@@ -42,6 +42,8 @@ def test_documentation_only(paths):
         ["docsx/a.md"],
         ["NOTES.MD"],
         ["docs/guide/Install.md", "src/charter/cli.py"],
+        # A test checks this page against examples/word-limit, so an edit to it alone must still run the tests.
+        ["docs/guide/Writing-a-plugin.md"],
         [],
     ],
 )
