@@ -125,7 +125,7 @@ uv sync
 uv run pytest
 ```
 
-See [Development](docs/guide/Development.md).
+See [Development](docs/guide/Development.md). To report a bug, ask for a feature or send a pull request, read [Contributing](CONTRIBUTING.md). To report a security problem, read [Security](SECURITY.md).
 
 ## License
 
