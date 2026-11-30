@@ -1,0 +1,15 @@
+charter: 1
+root: notes
+
+kinds:
+  recipe:
+    description: "A dish and how to make it."
+    path: "Recipes/{title}.md"
+    fields:
+      kind: {type: string, required: true}
+      title: {type: string, required: true, matches_filename: true}
+
+checks:
+  word-limit:
+    source: tools/word-limit
+    with: {max_words: 120}

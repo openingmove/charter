@@ -23,6 +23,7 @@ Start here:
 - [Getting started](Getting-started.md): the core commands with a worked example, and the optional agent, git and CI layers.
 - [Install](Install.md): the command line tool, the skills, and how their versions match.
 - [Skills](Skills.md): Establish, Migrate and Evolve.
+- [Writing a plugin](Writing-a-plugin.md): a worked example that builds a check for your own rules, step by step.
 
 Reference:
 

@@ -7,6 +7,7 @@ Each release of charter has a section here, newest first. The section for a vers
 ### Documentation
 
 - [Contributing](CONTRIBUTING.md) describes how to report a bug, ask for a feature and send a pull request, with rules for contributions made with AI agents. [Security](SECURITY.md) describes how to report a vulnerability privately. New issues use a bug report form or a feature request form.
+- [Writing a plugin](docs/guide/Writing-a-plugin.md) builds a plugin step by step: the manifest, a Python check, enabling it in the contract, replaying its request with `--dump-input`, and its first diagnostic. The finished plugin is in `examples/word-limit`, and a test keeps the page and the example the same.
 
 ## 0.3.0 - 2026-11-24
 

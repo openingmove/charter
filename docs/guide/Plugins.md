@@ -1,5 +1,7 @@
 # Plugins
 
+New to plugins? [Writing a plugin](Writing-a-plugin.md) builds a working one step by step. This page is the full reference.
+
 A plugin is a check for rules only your knowledge base has, written in any language. It is a directory holding a `charter-plugin.yaml` manifest and the plugin's code; the contract enables it under its id with `source`, the directory relative to `charter.yaml` and beside or below it:
 
 ```yaml
