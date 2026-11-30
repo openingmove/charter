@@ -8,3 +8,4 @@ config_schema:
   type: object
   properties: {max_words: {type: integer, minimum: 1}}
   required: [max_words]
+  additionalProperties: false

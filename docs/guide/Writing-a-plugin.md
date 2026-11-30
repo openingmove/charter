@@ -2,7 +2,7 @@
 
 A plugin is a check for a rule that only your knowledge base has. This page builds one from start to finish: `word-limit`, which reports each note that is longer than a set number of words. It is written in Python, but a plugin can be written in any language. [Plugins](Plugins.md) is the full reference; this page uses only the parts you need to start.
 
-The finished plugin is in [`examples/word-limit`](../../examples/word-limit): a small recipe collection with the plugin in `tools/word-limit/`. Run the commands below in that folder, or follow along in your own knowledge base. You need charter and [uv](https://docs.astral.sh/uv/), which runs the plugin's Python script.
+The finished plugin is in [`examples/word-limit`](../../examples/word-limit): a small recipe knowledge base with the plugin in `tools/word-limit/`. Run the commands below in that folder, or follow along in your own knowledge base. You need charter and [uv](https://docs.astral.sh/uv/), which runs the plugin's Python script.
 
 ## 1. Write the manifest
 
@@ -21,12 +21,13 @@ config_schema:
   type: object
   properties: {max_words: {type: integer, minimum: 1}}
   required: [max_words]
+  additionalProperties: false
 ```
 
 - `id` is the name that enables the plugin in `charter.yaml`. It also starts every diagnostic code the plugin reports.
 - `run` is the command that starts the plugin, as a list of arguments. charter runs it in the plugin's directory, without a shell, so it works the same on Windows, macOS and Linux.
 - `needs: [body]` asks charter to include each note's text in the request. Without it, the plugin gets each note's path, kind, frontmatter, links, headings and tags, but not its text.
-- `config_schema` is a JSON Schema for the plugin's parameters. Here the plugin takes one: `max_words`, a whole number of at least 1.
+- `config_schema` is a JSON Schema for the plugin's parameters. Here the plugin takes one: `max_words`, a whole number of at least 1. `additionalProperties: false` makes a misspelt parameter an error instead of a value the plugin never reads.
 
 ## 2. Write the check
 
@@ -106,7 +107,7 @@ $ charter plugin run word-limit --dump-input | uv run --script tools/word-limit/
 {"protocol": "charter-plugin/1", "diagnostics": [{"path": "Recipes/Bread.md", "severity": "error", "code": "word-limit/too-long", "message": "The note has 195 words; the limit is 120.", "hint": "Split it into two notes."}]}
 ```
 
-This pipe works the same in a POSIX shell and in PowerShell. To edit the request and try the plugin on it again, save it to a file first:
+This pipe also works in PowerShell. The example's notes are plain ASCII text. Windows PowerShell 5.1 re-encodes text that passes through a pipe, so if your notes hold other characters, use PowerShell 7 to replay a request. To edit the request and try the plugin on it again, save it to a file first:
 
 ```
 charter plugin run word-limit --dump-input > request.json

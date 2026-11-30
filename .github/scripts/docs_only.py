@@ -2,14 +2,15 @@
 
 Reads the changed paths from stdin, NUL-separated as `git diff --name-only -z`
 writes them. Prints "true" when every path is under docs/ or images/, or is a
-Markdown file at the repo root, except a page that a test checks against code.
-Prints "false" otherwise, and also for an empty list, so that an unknown change
-runs the full test matrix.
+Markdown file at the repo root. The plugin tutorial is the exception: a test
+compares it with examples/word-limit, so a change to it runs the tests. Prints
+"false" otherwise, and also for an empty list, so that an unknown change runs
+the full test matrix.
 """
 
 import sys
 
-# Pages that a test compares with code: an edit to one of them alone still runs the tests.
+# Pages that a test compares with an example: a change to one of them alone still runs the tests.
 TESTED_PAGES = {"docs/guide/Writing-a-plugin.md"}
 
 

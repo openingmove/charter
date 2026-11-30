@@ -18,8 +18,8 @@ PLUGIN = EXAMPLE / "tools" / "word-limit"
 TUTORIAL = ROOT / "docs" / "guide" / "Writing-a-plugin.md"
 
 SHOWN_FILES = ["tools/word-limit/charter-plugin.yaml", "tools/word-limit/check.py", "charter.yaml"]
-VALIDATE = "charter validate --all"
-REPLAY = "charter plugin run word-limit --dump-input | uv run --script tools/word-limit/check.py"
+VALIDATE_COMMAND = "charter validate --all"
+REPLAY_COMMAND = "charter plugin run word-limit --dump-input | uv run --script tools/word-limit/check.py"
 
 TOO_LONG = {
     "path": "notes/Recipes/Bread.md",
@@ -44,6 +44,10 @@ def _console(command):
     return shown[command]
 
 
+def _dump(charter):
+    return charter("plugin", "run", "word-limit", "--dump-input", cwd=EXAMPLE)
+
+
 def _replay(request):
     """Runs the example's check.py on a request, as the tutorial's replay step does."""
     result = subprocess.run(
@@ -60,7 +64,7 @@ def test_the_example_reports_only_the_long_note(charter):
 
 
 def test_replaying_the_dumped_request_gives_the_same_diagnostic(charter):
-    dumped = charter("plugin", "run", "word-limit", "--dump-input", cwd=EXAMPLE)
+    dumped = _dump(charter)
 
     assert dumped.exit_code == 0, dumped.stderr
     response = _replay(dumped.stdout)
@@ -80,10 +84,10 @@ def test_the_tutorial_shows_each_example_file_as_it_is(relative):
 def test_the_tutorial_shows_the_real_validate_output(charter):
     result = charter("validate", "--all", cwd=EXAMPLE)
 
-    assert _console(VALIDATE) == result.stdout
+    assert _console(VALIDATE_COMMAND) == result.stdout
 
 
 def test_the_tutorial_shows_the_real_replay_output(charter):
-    dumped = charter("plugin", "run", "word-limit", "--dump-input", cwd=EXAMPLE)
+    dumped = _dump(charter)
 
-    assert json.loads(_console(REPLAY)) == _replay(dumped.stdout)
+    assert json.loads(_console(REPLAY_COMMAND)) == _replay(dumped.stdout)
