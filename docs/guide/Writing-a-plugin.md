@@ -2,7 +2,7 @@
 
 A plugin is a check for a rule that only your knowledge base has. This page builds one from start to finish: `word-limit`, which reports each note that is longer than a set number of words. It is written in Python, but a plugin can be written in any language. [Plugins](Plugins.md) is the full reference; this page uses only the parts you need to start.
 
-The finished plugin is in [`examples/word-limit`](../../examples/word-limit): a small recipe knowledge base with the plugin in `tools/word-limit/`. Run the commands below in that folder, or follow along in your own knowledge base. You need charter and [uv](https://docs.astral.sh/uv/), which runs the plugin's Python script.
+The finished plugin is in [`examples/word-limit`](../../examples/word-limit): a small recipe knowledge base with the plugin in `tools/word-limit/`. Run the commands below in that folder to see the output this page shows. You can also follow along in your own knowledge base: the steps are the same, but the notes, word counts and paths in the output are your own. You need charter ([Install](Install.md)) and [uv](https://docs.astral.sh/uv/), which runs the plugin's Python script.
 
 ## 1. Write the manifest
 
@@ -63,7 +63,7 @@ for note in request["index"]["notes"]:
             "hint": "Split it into two notes.",
         })
 
-sys.stdout.write(json.dumps({"protocol": "charter-plugin/1", "diagnostics": diagnostics}))
+print(json.dumps({"protocol": "charter-plugin/1", "diagnostics": diagnostics}))
 ```
 
 - The comment block at the top declares the script's Python version and its dependencies ([PEP 723](https://peps.python.org/pep-0723/)). `uv run --script` reads it and runs the script with no setup step. This script needs nothing outside the standard library.
@@ -74,7 +74,7 @@ sys.stdout.write(json.dumps({"protocol": "charter-plugin/1", "diagnostics": diag
 
 ## 3. Enable it in the contract
 
-Enable the plugin under `checks:` in `charter.yaml`, with its id as the key.
+Enable the plugin under `checks:` in `charter.yaml`, with its id as the key. This is the example's whole contract. In a knowledge base that already has a contract, add only the `word-limit` entry under `checks:`.
 
 `charter.yaml`:
 
@@ -140,7 +140,7 @@ notes/Recipes/Bread.md
 1 error, 0 warnings, 0 infos (profile: commit)
 ```
 
-The plugin reported `Recipes/Bread.md`. charter puts the root, `notes/`, in front of it. Shorten the note below 120 words, and `charter validate --all` reports no problems.
+The plugin reported `Recipes/Bread.md`. charter puts the root, `notes/`, in front of it. Shorten the note below 120 words, and `charter validate --all` reports no problems. Only the body counts, the text after the frontmatter. Its headings and list items count too.
 
 ## Next steps
 

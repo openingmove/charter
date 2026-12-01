@@ -25,4 +25,4 @@ for note in request["index"]["notes"]:
             "hint": "Split it into two notes.",
         })
 
-sys.stdout.write(json.dumps({"protocol": "charter-plugin/1", "diagnostics": diagnostics}))
+print(json.dumps({"protocol": "charter-plugin/1", "diagnostics": diagnostics}))
