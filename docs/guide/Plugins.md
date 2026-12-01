@@ -1,5 +1,7 @@
 # Plugins
 
+New to plugins? [Writing a plugin](Writing-a-plugin.md) builds a working one step by step. This page is the full reference.
+
 A plugin is a check for rules only your knowledge base has, written in any language. It is a directory holding a `charter-plugin.yaml` manifest and the plugin's code; the contract enables it under its id with `source`, the directory relative to `charter.yaml` and beside or below it:
 
 ```yaml
@@ -40,7 +42,7 @@ The plugin reads one JSON request on stdin and writes one JSON response on stdou
 ```json
 {
   "protocol": "charter-plugin/1",
-  "charter_version": "0.3.0",
+  "charter_version": "0.3.1",
   "plugin": {"id": "word-limit", "version": "0.1.0"},
   "params": {"max_words": 800},
   "mode": "file",
