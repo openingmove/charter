@@ -1,0 +1,11 @@
+charter_plugin: 1
+id: word-limit
+version: 0.1.0
+description: "Notes stay under a word limit."
+run: ["uv", "run", "--script", "check.py"]
+needs: [body]
+config_schema:
+  type: object
+  properties: {max_words: {type: integer, minimum: 1}}
+  required: [max_words]
+  additionalProperties: false

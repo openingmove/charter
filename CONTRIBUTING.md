@@ -19,7 +19,7 @@ A bug that you can reproduce on one platform only is still a bug. charter must b
 
 Open an issue with the feature request form. Describe the problem first, then the change you want. Tell us what your knowledge base needs that the contract cannot say today.
 
-A rule that only your knowledge base needs belongs in a plugin, not in charter. See [Plugins](docs/guide/Plugins.md).
+A rule that only your knowledge base needs belongs in a plugin, not in charter. [Writing a plugin](docs/guide/Writing-a-plugin.md) builds one step by step, and [Plugins](docs/guide/Plugins.md) is the full reference.
 
 charter keeps configurable behaviour in `charter.yaml`. A request for a new contract key, a new diagnostic code or a change to an existing rule gets a design discussion in the issue before anyone writes code.
 
