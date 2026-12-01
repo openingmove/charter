@@ -4,6 +4,12 @@ Each release of charter has a section here, newest first. The section for a vers
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-01
+
+### Upgrade notes
+
+- This release changes documentation only. The command line tool, the plugin and the GitHub Action behave as in 0.3.0. To stay on the latest release, move both `uses: openingmove/charter@v0.3.1` and `ref: v0.3.1` in the GitHub Action to the new tag.
+
 ### Documentation
 
 - [Contributing](CONTRIBUTING.md) describes how to report a bug, ask for a feature and send a pull request, with rules for contributions made with AI agents. [Security](SECURITY.md) describes how to report a vulnerability privately. New issues use a bug report form or a feature request form.
