@@ -5,7 +5,7 @@ from typing import Any
 
 from charter.contract import PluginSettings
 from charter.files import contract_relative
-from charter.lock import DevSource, GitSource, content_hash, is_vendored, vendored_directory
+from charter.lock import DevSource, GitSource, content_hash, git_origin, is_vendored, vendored_directory
 from charter.plugin import DEFAULT_TIMEOUT_MS, MANIFEST_FILENAME, manifest_of
 
 FORMATS = ("text", "json")
@@ -109,7 +109,7 @@ def _described(settings: PluginSettings, plugin_id: str, *, detailed: bool) -> d
 def _source_data(source: GitSource | DevSource) -> dict[str, Any]:
     if isinstance(source, DevSource):
         return {"dev": True}
-    return {"git": source.git, "ref": source.ref, "commit": source.commit}
+    return {"git": git_origin(source.git), "ref": source.ref, "commit": source.commit}
 
 
 def _source_text(source: dict[str, Any], *, with_commit: bool = False) -> str:

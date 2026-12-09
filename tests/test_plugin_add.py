@@ -69,6 +69,63 @@ def test_add_vendors_the_plugin_enables_it_and_locks_it(charter, kb, plugin_repo
     assert f"`{INSTALLED}`" in result.stdout
 
 
+@pytest.mark.parametrize("userinfo", ["fixture-user:fixture%2Dpassword", "fixture-token"])
+def test_add_git_keeps_userinfo_out_of_the_lock_and_output(charter, kb, plugin_repo, monkeypatch, userinfo):
+    base, repo = kb(), plugin_repo()
+    origin = "https://example.invalid:8443/plugin.git"
+    authenticated = origin.replace("://", f"://{userinfo}@")
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "2")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.{repo.as_posix()}.insteadOf")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", authenticated)
+    monkeypatch.setenv("GIT_CONFIG_KEY_1", f"url.{repo.as_posix()}/.insteadOf")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_1", origin)
+
+    result = charter("plugin", "add", "--from", f"{authenticated}@v1.2.0", cwd=base)
+
+    assert result.exit_code == 0
+    assert f"`{origin}@v1.2.0`" in result.stdout
+    assert userinfo not in result.stdout + result.stderr
+    lock = base / "charter.lock"
+    assert _lock(base)["plugins"]["todo-free"]["source"]["git"] == origin
+
+    result = charter("plugin", "add", "--from", f"{authenticated}@missing", cwd=base)
+    assert result.exit_code == 1
+    assert f"`missing` is not a branch, tag or commit of `{origin}`." in result.stdout
+    assert userinfo not in result.stdout + result.stderr
+
+    # An old lock can still be used once to fetch, but inventory and the next write must not expose it.
+    lock.write_text(lock.read_text(encoding="utf-8").replace(origin, authenticated), encoding="utf-8")
+    for args in [("list",), ("info", "todo-free", "--format", "json"), ("update", "todo-free")]:
+        result = charter("plugin", *args, cwd=base)
+        assert result.exit_code == 0
+        assert origin in result.stdout
+        assert userinfo not in result.stdout + result.stderr
+    assert _lock(base)["plugins"]["todo-free"]["source"]["git"] == origin
+    assert charter("plugin", "update", "todo-free", cwd=base).exit_code == 0
+
+
+@pytest.mark.parametrize("ref", ["", "@-invalid", "@v1"])
+@pytest.mark.parametrize("transport", ["", "https::"])
+def test_add_git_diagnostics_do_not_expose_userinfo(charter, kb, monkeypatch, ref, transport):
+    from charter import install
+    from charter.process import Finished
+
+    origin = f"{transport}https://[::1]:8443/plugin.git"
+    authenticated = origin.replace("://", "://fixture-user:fixture%2Dpassword@")
+
+    def fail_clone(args, _cwd):
+        assert authenticated in args
+        return Finished(128, b"", b"remote: authentication failed for fixture-user:fixture-password", False, False)
+
+    monkeypatch.setattr(install, "_run_git", fail_clone)
+    result = charter("plugin", "add", "--from", authenticated + ref, cwd=kb())
+
+    assert result.exit_code == (1 if ref == "@v1" else 2)
+    assert origin in result.stdout
+    assert "fixture-user" not in result.stdout + result.stderr
+    assert "fixture-password" not in result.stdout + result.stderr
+
+
 def test_added_plugin_runs_on_validate(charter, kb, plugin_repo):
     base = kb()
     charter("plugin", "add", "--from", _from(plugin_repo()), cwd=base)
