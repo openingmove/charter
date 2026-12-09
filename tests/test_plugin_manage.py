@@ -704,6 +704,49 @@ def test_remove_deletes_a_locked_plugin_without_a_checks_entry(charter, installe
     assert _contract(base) == CONTRACT
 
 
+@pytest.mark.parametrize("plugin_id", [".", "..", "nested/name", r"nested\name", "C:drive", "trailing.", 123])
+def test_lock_rejects_ids_that_cannot_name_a_plugin_directory(charter, kb, plugin_id):
+    base = kb()
+    lock = {
+        "charter_lock": 1,
+        "plugins": {plugin_id: {"version": "1", "sha256": "0" * 64, "source": {"dev": True}}},
+    }
+    (base / "charter.lock").write_text(yaml.safe_dump(lock), encoding="utf-8")
+
+    result = charter("plugin", "list", "--format", "json", cwd=base)
+
+    assert result.exit_code == 2
+    diagnostic, = result.json()["diagnostics"]
+    assert (diagnostic["path"], diagnostic["code"]) == ("charter.lock", "contract/invalid")
+    assert "plugin id" in diagnostic["message"]
+
+
+@pytest.mark.parametrize("relative", [".charter", ".charter/plugins", INSTALLED])
+def test_remove_refuses_links_in_the_vendored_path(charter, installed, relative, monkeypatch):
+    base, _ = installed()
+    contract, lock = _contract(base), (base / "charter.lock").read_bytes()
+    linked = base / relative
+    original = base / "saved"
+    linked.rename(original)
+    try:
+        linked.symlink_to(original, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks are not available here")
+    saved_files = sorted(p.relative_to(original) for p in original.rglob("*"))
+
+    def no_staging(*args, **kwargs):
+        pytest.fail("an unsafe destination must be refused before staging")
+
+    monkeypatch.setattr("charter.install.tempfile.mkdtemp", no_staging)
+    result = charter("plugin", "remove", "todo-free", cwd=base)
+
+    assert result.exit_code == 1, result.stdout
+    assert "plugin/write-failed" in result.stdout
+    assert (_contract(base), (base / "charter.lock").read_bytes()) == (contract, lock)
+    assert linked.is_symlink()
+    assert sorted(p.relative_to(original) for p in original.rglob("*")) == saved_files
+
+
 def test_remove_fixes_a_contract_the_plugin_made_invalid(charter, kb, plugin_repo):
     base = kb()
     fixture = FIXTURES / "plugins" / "banned-words"
