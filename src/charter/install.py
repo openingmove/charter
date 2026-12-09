@@ -9,6 +9,7 @@ import functools
 import os
 import re
 import shutil
+import stat
 import tempfile
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
@@ -284,11 +285,14 @@ def _commit(
             with writing(settings.file, WRITE_FAILED):
                 replace_file(settings.base_dir / settings.file, contract)
         return []
+    if (problem := segment_problem(plugin_id)) is not None:
+        raise Refused([_problem(settings, WRITE_FAILED, f"Invalid plugin id `{plugin_id}`: it {problem}.")])
     relative = vendored_directory(plugin_id)
     target = settings.base_dir / relative
     lock_file = settings.base_dir / LOCK_FILENAME
-    created = [d for d in (target.parent, target.parent.parent) if not d.exists()]
     with writing(relative, WRITE_FAILED):
+        _check_vendored_destination(settings.base_dir, target)
+        created = [d for d in (target.parent, target.parent.parent) if not d.exists()]
         target.parent.mkdir(parents=True, exist_ok=True)
         staging = Path(tempfile.mkdtemp(prefix=STAGING_PREFIX, dir=target.parent))
     new, previous = staging / "new", staging / "previous"
@@ -378,6 +382,22 @@ def _commit(
                 failure.add_note(f"{warning.message} {warning.hint}")
         raise
     return left_behind(remove_tree(staging), settings.base_dir)
+
+
+def _check_vendored_destination(base: Path, target: Path) -> None:
+    """Refuse checkout links before making staging or moving an installed directory."""
+    root = target.parent
+    for path in (root.parent, root, target):
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            break
+        # Windows junctions and other name redirects can look like ordinary directories.
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise OSError(f"`{path.relative_to(base).as_posix()}` is a symbolic link or a Windows reparse point")
+    resolved_root = root.resolve()
+    if resolved_root != base.resolve() / PLUGINS_DIR or target.resolve().parent != resolved_root:
+        raise OSError(f"`{target.relative_to(base).as_posix()}` must stay inside the vendored plugin directory")
 
 
 def _ignored_names(_directory: str, names: list[str]) -> list[str]:

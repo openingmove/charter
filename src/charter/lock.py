@@ -10,6 +10,7 @@ from typing import Any
 from charter import yamlsource
 from charter.diagnostics import Diagnostic, Severity
 from charter.files import contract_relative, replace_file
+from charter.pathpattern import segment_problem
 from charter.schemacheck import errors as schema_errors
 from charter.schematext import located_message
 from charter.tree import decode, plugin_files
@@ -109,8 +110,14 @@ def parse_lock(content: bytes | None) -> dict[str, Locked]:
     return {plugin_id: _locked(entry) for plugin_id, entry in data.get("plugins", {}).items()}
 
 
-def _entry_problems(plugins: Mapping[str, Any]) -> Iterator[tuple[list[str], str]]:
+def _entry_problems(plugins: Mapping[Any, Any]) -> Iterator[tuple[list[str], str]]:
     for plugin_id, entry in plugins.items():
+        if not isinstance(plugin_id, str):
+            yield ["plugins"], f"Expected a text plugin id, got `{plugin_id}`."
+            continue
+        if (problem := segment_problem(plugin_id)) is not None:
+            yield ["plugins", plugin_id], f"Invalid plugin id `{plugin_id}`: it {problem}."
+            continue
         source = entry["source"]
         if ("dev" in source) == ("git" in source) or ("git" in source and "ref" not in source):
             yield (

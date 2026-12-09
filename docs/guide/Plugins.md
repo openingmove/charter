@@ -138,4 +138,12 @@ charter plugin remove word-limit
 - A failed undo, or an interrupt after the plugin directory was swapped but before cleanup, can leave a `.charter/plugins/.staging-*` folder behind. Its `previous/` may hold the only copy of the plugin's previous directory, so charter never deletes it. `list` and `validate` report each such folder as `plugin/leftover-staging` (a warning on stderr that names it; output and exit code are unchanged). Check what it holds, then delete it yourself.
 - `add`, `update` and `remove` refuse, changing nothing, a plugin that `charter.lock` lists while `checks.<id>.source` points anywhere but `.charter/plugins/<id>` (`plugin/source-mismatch`): charter runs it from that other place, so the vendored copy is not the one in use. The message names the recorded and the expected `source`; edit `source` back, or delete the lock entry by hand. `add` also needs a contract that loads, so a `source` that makes it invalid (a missing directory, an absolute path) is reported as `contract/invalid`, exit 2, before anything is changed. A check with another `source` that the lock does not list is a plugin used in place and is handled as before.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9043690ea65dace8321c24ef05e0a2cbe48cf3c48143c786118e18da956fbf6f -->
+
+The lock accepts only plugin IDs that can name a single directory on every supported platform. Before staging a vendored plugin change, charter refuses symbolic links or Windows reparse points in the path below the contract directory.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 These commands edit `charter.yaml` the way `add` does: in its own style, leaving everything else as it was, or not at all. They need only `checks:` and the lock to be valid, so you can still disable, update or remove a plugin that made the rest of the contract invalid. Afterwards they report anything the contract still needs, and exit `1` if it needs something.

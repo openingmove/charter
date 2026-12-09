@@ -2,7 +2,17 @@
 
 Each release of charter has a section here, newest first. The section for a version is also the text of its GitHub release. Changes not yet released collect under "Unreleased".
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d98cdb0cb6b46a3c671640fb6de0793f184ad4a3a1dd9acffa31441aa71ded83 -->
+
 ## Unreleased
+
+### Fixed
+
+- Charter refuses unsafe plugin IDs and linked vendored plugin destinations before staging a plugin removal.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 0.3.1 - 2026-12-01
 
