@@ -19,6 +19,7 @@ from charter.contract import PluginSettings
 from charter.diagnostics import CORE_NAMESPACES, Diagnostic, Refused, Severity, code_list
 from charter.files import append_lines, left_behind, remove_tree, replace_file, writing
 from charter.lock import (
+    GIT_URL_AUTHORITY,
     LOCK_FILENAME,
     PLUGINS_DIR,
     STAGING_PREFIX,
@@ -27,6 +28,7 @@ from charter.lock import (
     GitSource,
     Locked,
     content_hash,
+    git_origin,
     is_vendored,
     lock_bytes,
     symlink_reason,
@@ -50,8 +52,8 @@ _GIT_ERROR_SHOWN = 1000
 # Generous for a slow network; a fetch that hangs must still end.
 _GIT_TIMEOUT_SECONDS = 600
 _GIT_OUTPUT_LIMIT = 16 * 1024 * 1024
-# Where a URL's authority (`scheme://user@host`) ends, or an scp-style `user@host:` prefix.
-_AUTHORITY = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://[^/]*|^[^/@:]+@[^/:]+:")
+# Where an scp-style `user@host:` prefix ends.
+_SCP_AUTHORITY = re.compile(r"^[^/@:]+@[^/:]+:")
 
 
 @dataclass(frozen=True)
@@ -127,10 +129,11 @@ def _with_warnings(added: Added, warnings: list[Diagnostic]) -> Added:
 
 def add_from_git(settings: PluginSettings, given: str) -> Added:
     url, ref = _split_ref(settings, given)
+    origin = git_origin(url)
     leftovers: list[Diagnostic] = []
     with _clone_folder(leftovers) as checkout:
         commit = _fetch(settings, url, ref, checkout)
-        added = _install(settings, checkout, GitSource(url, ref, commit), given)
+        added = _install(settings, checkout, GitSource(origin, ref, commit), f"{origin}@{ref}")
     return _with_warnings(added, leftovers)
 
 
@@ -182,11 +185,12 @@ def update(settings: PluginSettings, plugin_id: str, ref: str | None) -> Updated
             usage=True,
         )
     ref = ref or source.ref
+    origin = git_origin(source.git)
     restored = content_hash(settings.base_dir / vendored_directory(plugin_id)) != locked.sha256
     leftovers: list[Diagnostic] = []
     with _clone_folder(leftovers) as checkout:
-        fetched = GitSource(source.git, ref, _fetch(settings, source.git, ref, checkout))
-        added = _install(settings, checkout, fetched, f"{source.git}@{ref}", plugin_id)
+        fetched = GitSource(origin, ref, _fetch(settings, source.git, ref, checkout))
+        added = _install(settings, checkout, fetched, f"{origin}@{ref}", plugin_id)
     config = settings.check_config(plugin_id)
     enabled = config.source is not None and config.enabled
     return Updated(_with_warnings(added, leftovers), locked, fetched, restored, enabled)
@@ -466,7 +470,7 @@ def _edited_checks(settings: PluginSettings, what: str, edit: Callable[[bytes], 
 def _split_ref(settings: PluginSettings, given: str) -> tuple[str, str]:
     """`<git-url>@<ref>` as (url, ref). The `@` must follow the URL's host, so `https://user@host/repo` and
     `git@host:repo` alone are URLs without a ref."""
-    authority = _AUTHORITY.match(given)
+    authority = GIT_URL_AUTHORITY.match(given) or _SCP_AUTHORITY.match(given)
     at = given.rfind("@", authority.end() if authority else 0)
     url, ref = (given[:at], given[at + 1 :]) if at >= 0 else (given, "")
     if not url or url.endswith((":", "/")) or not _usable_ref(ref):
@@ -475,7 +479,7 @@ def _split_ref(settings: PluginSettings, given: str) -> tuple[str, str]:
                 _problem(
                     settings,
                     "usage/invalid-source",
-                    f"`{given}` is not a git URL followed by `@` and a ref.",
+                    f"`{git_origin(given)}` is not a git URL followed by `@` and a ref.",
                     "Write the repository and the branch, tag or commit to install, e.g. "
                     "`https://example.com/word-limit.git@v1.0.0`.",
                 )
@@ -492,7 +496,12 @@ def _usable_ref(ref: str) -> bool:
 
 def _fetch(settings: PluginSettings, url: str, ref: str, checkout: Path) -> str:
     """Checks `ref` of `url` out into `checkout` and returns its commit."""
-    _git(settings, ["clone", "--quiet", "--no-checkout", "--", url, str(checkout)], Path.cwd(), f"clone `{url}`")
+    origin = git_origin(url)
+    show_stderr = origin == url
+    _git(
+        settings, ["clone", "--quiet", "--no-checkout", "--", url, str(checkout)],
+        Path.cwd(), f"clone `{origin}`", show_stderr=show_stderr,
+    )
     # A tag, a commit or the default branch resolves as given; other branches exist only as remote branches.
     for candidate in (ref, f"origin/{ref}"):
         found = _run_git(["rev-parse", "--verify", "--quiet", f"{candidate}^{{commit}}"], checkout)
@@ -504,17 +513,19 @@ def _fetch(settings: PluginSettings, url: str, ref: str, checkout: Path) -> str:
             _problem(
                 settings,
                 FETCH_FAILED,
-                f"`{ref}` is not a branch, tag or commit of `{url}`.",
+                f"`{ref}` is not a branch, tag or commit of `{origin}`.",
                 "Check the ref after `@`.",
             )
         ])
     # The files as committed, whatever this machine's line-ending settings; the content hash ignores them anyway.
     checkout_args = ["-c", "core.autocrlf=false", "checkout", "--quiet", "--detach", commit]
-    _git(settings, checkout_args, checkout, f"check out `{ref}`")
+    _git(settings, checkout_args, checkout, f"check out `{ref}`", show_stderr=show_stderr)
     return commit
 
 
-def _git(settings: PluginSettings, args: Sequence[str], cwd: Path, action: str) -> None:
+def _git(
+    settings: PluginSettings, args: Sequence[str], cwd: Path, action: str, *, show_stderr: bool
+) -> None:
     try:
         finished = _run_git(args, cwd)
     except OSError as error:
@@ -529,13 +540,17 @@ def _git(settings: PluginSettings, args: Sequence[str], cwd: Path, action: str) 
     if finished.timed_out:
         what = f"git did not {action} within {_GIT_TIMEOUT_SECONDS} seconds."
     elif finished.returncode != 0:
-        text = finished.stderr.decode("utf-8", errors="replace").strip()
+        # Git and its helpers can print decoded credentials or fragments, not just the supplied URL.
+        text = finished.stderr.decode("utf-8", errors="replace").strip() if show_stderr else ""
         if len(text) > _GIT_ERROR_SHOWN:
             text = "…" + text[-_GIT_ERROR_SHOWN:]
         what = f"git could not {action}" + (f":\n{text}" if text else ".")
     else:
         return
-    raise Refused([_problem(settings, FETCH_FAILED, what, "Check the URL, and that this machine can reach it.")])
+    hint = "Check the URL, and that this machine can reach it."
+    if not show_stderr:
+        hint += " For private HTTPS repositories, configure a Git credential helper."
+    raise Refused([_problem(settings, FETCH_FAILED, what, hint)])
 
 
 def _run_git(args: Sequence[str], cwd: Path) -> Finished:

@@ -26,6 +26,9 @@ SYMLINK_HINT = "Ask the plugin's author to replace the link with the file it poi
 # git reads only this much of a file to decide whether it is binary.
 _BINARY_SNIFF = 8000
 _HEADER = "# Written by `charter plugin`; do not edit by hand.\n"
+# Git supports an optional `<transport>::` prefix to select a remote helper explicitly.
+GIT_URL_AUTHORITY = re.compile(r"^(?:[A-Za-z][A-Za-z0-9+.-]*::)?([A-Za-z][A-Za-z0-9+.-]*)://([^/?#]*)")
+_SSH_SCHEMES = {"ssh", "git+ssh", "ssh+git"}
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _TEXT = {"type": "string", "minLength": 1}
 
@@ -52,6 +55,18 @@ LOCK_SCHEMA = {
     },
     "required": ["charter_lock"],
 }
+
+
+def git_origin(url: str) -> str:
+    """The URL safe to record and show. An SSH login is part of the address, including in scp syntax."""
+    match = GIT_URL_AUTHORITY.match(url)
+    if match is None:
+        return url
+    scheme, authority = match.groups()
+    userinfo, at, host = authority.rpartition("@")
+    if not at or (scheme.lower() in _SSH_SCHEMES and ":" not in userinfo):
+        return url
+    return url[: match.start(2)] + host + url[match.end() :]
 
 
 @dataclass(frozen=True)
@@ -185,7 +200,7 @@ def write_lock(directory: Path, plugins: Mapping[str, Locked]) -> None:
 def _source_data(source: GitSource | DevSource) -> dict[str, Any]:
     if isinstance(source, DevSource):
         return {"dev": True}
-    data = {"git": source.git, "ref": source.ref}
+    data = {"git": git_origin(source.git), "ref": source.ref}
     return data if source.commit is None else {**data, "commit": source.commit}
 
 
